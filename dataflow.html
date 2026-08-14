@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Data flow — Panelist Rewards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css">
+<style>
+  .svg-wrap{overflow-x:auto;background:var(--cream-2);border:1px solid var(--line-2);
+    border-radius:12px;padding:20px;margin:18px 0}
+  svg{display:block;min-width:760px}
+  .lg{font:600 13px 'Public Sans',sans-serif}
+  .sm{font:400 11.5px 'Public Sans',sans-serif}
+  .xs{font:400 10.5px ui-monospace,monospace}
+  .ttl{font:600 12px 'Public Sans',sans-serif;letter-spacing:.06em;text-transform:uppercase}
+</style>
+</head>
+<body>
+<script src="assets/store.js"></script>
+<script src="assets/nav.js"></script>
+<script>demoBar('dataflow.html')</script>
+<div id="hdr"></div>
+
+<div class="wrap">
+  <h1>Data flow</h1>
+  <p class="lead">
+    The two processes that carry all the risk, drawn step by step — including every point
+    where the system refuses to do something.
+  </p>
+
+  <!-- ==================== 1. CSV IMPORT ==================== -->
+  <div class="card">
+    <h2 class="mt0">1. Weekly CSV import</h2>
+    <p style="font-size:14.5px;color:var(--muted)">
+      Your questions 1, 2 and 3 are all answered inside this one flow. Red paths are
+      refusals — the cases where nothing is written.
+    </p>
+
+    <div class="svg-wrap">
+      <svg viewBox="0 0 880 640" width="100%" height="640" role="img"
+           aria-label="CSV import sequence with duplicate and unmatched rejection paths">
+
+        <!-- lanes -->
+        <rect x="16" y="16" width="180" height="608" rx="9" fill="#FCF6F0" stroke="#F6EBDF"/>
+        <text x="26" y="36" class="ttl" fill="#9A5B2E">Owner</text>
+        <rect x="208" y="16" width="330" height="608" rx="9" fill="#F1F8F5" stroke="#E4F0EB"/>
+        <text x="218" y="36" class="ttl" fill="#0F6B57">Import engine</text>
+        <rect x="550" y="16" width="314" height="608" rx="9" fill="#fff" stroke="#E4DFD5"/>
+        <text x="560" y="36" class="ttl" fill="#7A8A8F">Database</text>
+
+        <!-- step 1 upload -->
+        <rect x="28" y="56" width="156" height="46" rx="7" fill="#fff" stroke="#9A5B2E"/>
+        <text x="106" y="76" class="lg" fill="#12242E" text-anchor="middle">Upload CSV</text>
+        <text x="106" y="92" class="sm" fill="#5C6A6E" text-anchor="middle">once a week</text>
+        <path d="M184 79 L220 79" stroke="#9A5B2E" stroke-width="1.5" marker-end="url(#b)"/>
+
+        <!-- step 2 hash -->
+        <rect x="220" y="56" width="306" height="46" rx="7" fill="#fff" stroke="#0F6B57"/>
+        <text x="373" y="76" class="lg" fill="#12242E" text-anchor="middle">Fingerprint the file (SHA-256)</text>
+        <text x="373" y="92" class="sm" fill="#5C6A6E" text-anchor="middle">dedupe layer 1</text>
+        <path d="M526 79 L560 79" stroke="#8FA4AB" stroke-width="1.3" stroke-dasharray="3 3" marker-end="url(#g)"/>
+        <rect x="562" y="58" width="290" height="42" rx="7" fill="#F7F5F0" stroke="#DCD6CA"/>
+        <text x="707" y="74" class="sm" fill="#12242E" text-anchor="middle">SELECT hash FROM pr_imports</text>
+        <text x="707" y="90" class="xs" fill="#8FA4AB" text-anchor="middle">UNIQUE index on file_hash</text>
+
+        <!-- decision: seen before -->
+        <path d="M373 102 L373 124" stroke="#0F6B57" stroke-width="1.5" marker-end="url(#a)"/>
+        <path d="M373 126 L455 152 L373 178 L291 152 z" fill="#fff" stroke="#0F6B57" stroke-width="1.5"/>
+        <text x="373" y="149" class="sm" fill="#12242E" text-anchor="middle">Seen this file</text>
+        <text x="373" y="163" class="sm" fill="#12242E" text-anchor="middle">before?</text>
+
+        <path d="M455 152 L560 152" stroke="#A5352B" stroke-width="1.5" marker-end="url(#r)"/>
+        <text x="470" y="145" class="xs" fill="#A5352B">yes</text>
+        <rect x="562" y="130" width="290" height="46" rx="7" fill="#FBF0EF" stroke="#A5352B"/>
+        <text x="707" y="150" class="lg" fill="#A5352B" text-anchor="middle">REJECT — nothing written</text>
+        <text x="707" y="166" class="sm" fill="#A5352B" text-anchor="middle">"already imported on 12 Aug"</text>
+
+        <text x="381" y="196" class="xs" fill="#0F6B57">no</text>
+        <path d="M373 178 L373 206" stroke="#0F6B57" stroke-width="1.5" marker-end="url(#a)"/>
+
+        <!-- parse + match -->
+        <rect x="220" y="206" width="306" height="46" rx="7" fill="#fff" stroke="#0F6B57"/>
+        <text x="373" y="226" class="lg" fill="#12242E" text-anchor="middle">Parse rows, match on email</text>
+        <text x="373" y="242" class="sm" fill="#5C6A6E" text-anchor="middle">email is the only key that matters</text>
+        <path d="M526 229 L560 229" stroke="#8FA4AB" stroke-width="1.3" stroke-dasharray="3 3" marker-end="url(#g)"/>
+        <rect x="562" y="208" width="290" height="42" rx="7" fill="#F7F5F0" stroke="#DCD6CA"/>
+        <text x="707" y="233" class="sm" fill="#12242E" text-anchor="middle">SELECT ID FROM wp_users</text>
+
+        <!-- unmatched branch -->
+        <path d="M373 252 L373 274" stroke="#0F6B57" stroke-width="1.5" marker-end="url(#a)"/>
+        <path d="M373 276 L455 302 L373 328 L291 302 z" fill="#fff" stroke="#0F6B57" stroke-width="1.5"/>
+        <text x="373" y="299" class="sm" fill="#12242E" text-anchor="middle">Email known?</text>
+        <text x="373" y="313" class="xs" fill="#7A8A8F" text-anchor="middle">question 2</text>
+
+        <path d="M455 302 L560 302" stroke="#8A6410" stroke-width="1.5" marker-end="url(#y)"/>
+        <text x="466" y="295" class="xs" fill="#8A6410">no</text>
+        <rect x="562" y="280" width="290" height="46" rx="7" fill="#FDF6E6" stroke="#8A6410"/>
+        <text x="707" y="300" class="lg" fill="#8A6410" text-anchor="middle">SKIP and report the row</text>
+        <text x="707" y="316" class="sm" fill="#8A6410" text-anchor="middle">no ghost panelist from a typo</text>
+
+        <text x="381" y="346" class="xs" fill="#0F6B57">yes</text>
+        <path d="M373 328 L373 356" stroke="#0F6B57" stroke-width="1.5" marker-end="url(#a)"/>
+
+        <!-- delta -->
+        <rect x="220" y="356" width="306" height="66" rx="7" fill="#E4F0EB" stroke="#0F6B57" stroke-width="1.5"/>
+        <text x="373" y="378" class="lg" fill="#0B4F40" text-anchor="middle">Work out what is actually new</text>
+        <text x="373" y="396" class="xs" fill="#0B4F40" text-anchor="middle">running total → csv − pr_last_import_tot</text>
+        <text x="373" y="412" class="xs" fill="#0B4F40" text-anchor="middle">new this week → csv as given</text>
+
+        <path d="M220 389 L120 389" stroke="#0F6B57" stroke-width="1.3" stroke-dasharray="3 3" marker-end="url(#a)"/>
+        <rect x="28" y="366" width="90" height="46" rx="7" fill="#fff" stroke="#0F6B57"/>
+        <text x="73" y="386" class="sm" fill="#12242E" text-anchor="middle">Mode set</text>
+        <text x="73" y="401" class="xs" fill="#7A8A8F" text-anchor="middle">question 1</text>
+
+        <!-- preview -->
+        <path d="M373 422 L373 446" stroke="#0F6B57" stroke-width="1.5" marker-end="url(#a)"/>
+        <rect x="220" y="446" width="306" height="52" rx="7" fill="#fff" stroke="#0F6B57" stroke-width="2"/>
+        <text x="373" y="468" class="lg" fill="#12242E" text-anchor="middle">PREVIEW — still nothing written</text>
+        <text x="373" y="486" class="sm" fill="#5C6A6E" text-anchor="middle">owner sees every change before it happens</text>
+        <path d="M220 472 L184 472" stroke="#9A5B2E" stroke-width="1.5" marker-end="url(#b2)"/>
+        <rect x="28" y="450" width="156" height="46" rx="7" fill="#FCF6F0" stroke="#9A5B2E"/>
+        <text x="106" y="470" class="lg" fill="#12242E" text-anchor="middle">Confirm?</text>
+        <text x="106" y="486" class="sm" fill="#5C6A6E" text-anchor="middle">or walk away</text>
+
+        <!-- commit -->
+        <path d="M106 496 L106 540 L216 540" stroke="#9A5B2E" stroke-width="1.5" marker-end="url(#b)"/>
+        <rect x="220" y="518" width="306" height="46" rx="7" fill="#fff" stroke="#0F6B57"/>
+        <text x="373" y="538" class="lg" fill="#12242E" text-anchor="middle">Commit in one transaction</text>
+        <text x="373" y="554" class="sm" fill="#5C6A6E" text-anchor="middle">all of it, or none of it</text>
+
+        <path d="M526 541 L560 541" stroke="#0F6B57" stroke-width="1.5" marker-end="url(#a)"/>
+        <rect x="562" y="510" width="290" height="98" rx="7" fill="#E4F0EB" stroke="#0F6B57"/>
+        <text x="707" y="530" class="sm" fill="#0B4F40" text-anchor="middle">INSERT pr_surveys (one per new survey)</text>
+        <text x="707" y="548" class="sm" fill="#0B4F40" text-anchor="middle">UPDATE pr_balance + pr_lifetime</text>
+        <text x="707" y="566" class="sm" fill="#0B4F40" text-anchor="middle">UPDATE pr_last_import_tot</text>
+        <text x="707" y="584" class="sm" fill="#0B4F40" text-anchor="middle">INSERT pr_imports (hash recorded)</text>
+        <text x="707" y="601" class="xs" fill="#0F6B57" text-anchor="middle">invariant re-checked before commit</text>
+
+        <defs>
+          <marker id="a"  markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 z" fill="#0F6B57"/></marker>
+          <marker id="b"  markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 z" fill="#9A5B2E"/></marker>
+          <marker id="b2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 z" fill="#9A5B2E"/></marker>
+          <marker id="r"  markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 z" fill="#A5352B"/></marker>
+          <marker id="y"  markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 z" fill="#8A6410"/></marker>
+          <marker id="g"  markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 z" fill="#8FA4AB"/></marker>
+        </defs>
+      </svg>
+    </div>
+
+    <div class="note">
+      <strong>The part worth reading twice</strong>
+      The fingerprint stops the obvious mistake — the same file uploaded again. The delta
+      calculation stops the subtle one: a file that was edited slightly, so the fingerprint
+      differs, but the totals are unchanged. That second case credits zero, because we add
+      the difference from what is stored, never the raw number.
+      <a href="admin-import.html">Try it on the import screen.</a>
+    </div>
+  </div>
+
+  <!-- ==================== 2. REDEMPTION ==================== -->
+  <div class="card">
+    <h2 class="mt0">2. Redemption</h2>
+    <p style="font-size:14.5px;color:var(--muted)">
+      Money leaving the ledger. Every write happens together or not at all.
+    </p>
+
+    <div class="svg-wrap">
+      <svg viewBox="0 0 880 400" width="100%" height="400" role="img"
+           aria-label="Redemption sequence from panelist click to owner fulfilment">
+
+        <rect x="16" y="16" width="170" height="368" rx="9" fill="#F1F8F5" stroke="#E4F0EB"/>
+        <text x="26" y="36" class="ttl" fill="#0F6B57">Panelist</text>
+        <rect x="198" y="16" width="322" height="368" rx="9" fill="#FCF6F0" stroke="#F6EBDF"/>
+        <text x="208" y="36" class="ttl" fill="#9A5B2E">Redemption service</text>
+        <rect x="532" y="16" width="160" height="368" rx="9" fill="#fff" stroke="#E4DFD5"/>
+        <text x="542" y="36" class="ttl" fill="#7A8A8F">Database</text>
+        <rect x="704" y="16" width="160" height="368" rx="9" fill="#F7F5F0" stroke="#E4DFD5"/>
+        <text x="714" y="36" class="ttl" fill="#7A8A8F">Owner</text>
+
+        <rect x="28" y="54" width="146" height="42" rx="7" fill="#fff" stroke="#0F6B57"/>
+        <text x="101" y="73" class="lg" fill="#12242E" text-anchor="middle">Clicks redeem</text>
+        <text x="101" y="88" class="sm" fill="#5C6A6E" text-anchor="middle">cash or charity</text>
+        <path d="M174 75 L206 75" stroke="#0F6B57" stroke-width="1.5" marker-end="url(#a2)"/>
+
+        <path d="M359 54 L437 80 L359 106 L281 80 z" fill="#fff" stroke="#9A5B2E" stroke-width="1.5"/>
+        <text x="359" y="77" class="sm" fill="#12242E" text-anchor="middle">Balance ≥ $20?</text>
+        <text x="359" y="91" class="xs" fill="#7A8A8F" text-anchor="middle">server-side check</text>
+
+        <path d="M281 80 L200 80" stroke="#A5352B" stroke-width="1.5" marker-end="url(#r2)"/>
+        <text x="215" y="73" class="xs" fill="#A5352B">no → blocked</text>
+
+        <path d="M359 106 L359 130" stroke="#9A5B2E" stroke-width="1.5" marker-end="url(#b3)"/>
+        <rect x="212" y="130" width="294" height="46" rx="7" fill="#fff" stroke="#9A5B2E"/>
+        <text x="359" y="150" class="lg" fill="#12242E" text-anchor="middle">Take the FULL balance</text>
+        <text x="359" y="166" class="sm" fill="#5C6A6E" text-anchor="middle">all-or-nothing, no partial cash out</text>
+
+        <path d="M359 176 L359 200" stroke="#9A5B2E" stroke-width="1.5" marker-end="url(#b3)"/>
+        <rect x="212" y="200" width="294" height="96" rx="7" fill="#F6EBDF" stroke="#9A5B2E" stroke-width="1.5"/>
+        <text x="359" y="221" class="lg" fill="#12242E" text-anchor="middle">One transaction</text>
+        <text x="359" y="240" class="sm" fill="#5C6A6E" text-anchor="middle">write redemption record</text>
+        <text x="359" y="257" class="sm" fill="#5C6A6E" text-anchor="middle">add to cash or charity total</text>
+        <text x="359" y="274" class="sm" fill="#5C6A6E" text-anchor="middle">balance → $0.00, lifetime untouched</text>
+        <text x="359" y="290" class="sm" fill="#5C6A6E" text-anchor="middle">surveys flip to redeemed</text>
+
+        <path d="M506 248 L536 248" stroke="#9A5B2E" stroke-width="1.5" marker-end="url(#b3)"/>
+        <rect x="540" y="200" width="144" height="96" rx="7" fill="#E4F0EB" stroke="#0F6B57"/>
+        <text x="612" y="228" class="sm" fill="#0B4F40" text-anchor="middle">pr_redemptions</text>
+        <text x="612" y="248" class="sm" fill="#0B4F40" text-anchor="middle">wp_usermeta</text>
+        <text x="612" y="268" class="sm" fill="#0B4F40" text-anchor="middle">pr_surveys</text>
+        <text x="612" y="286" class="xs" fill="#0F6B57" text-anchor="middle">invariant verified</text>
+
+        <path d="M359 296 L359 320" stroke="#9A5B2E" stroke-width="1.5" marker-end="url(#b3)"/>
+        <rect x="212" y="320" width="294" height="46" rx="7" fill="#fff" stroke="#9A5B2E"/>
+        <text x="359" y="340" class="lg" fill="#12242E" text-anchor="middle">Queue two emails</text>
+        <text x="359" y="356" class="sm" fill="#5C6A6E" text-anchor="middle">panelist receipt + owner action</text>
+
+        <path d="M506 343 L700 343" stroke="#9A5B2E" stroke-width="1.5" marker-end="url(#b3)"/>
+        <rect x="712" y="200" width="144" height="70" rx="7" fill="#fff" stroke="#DCD6CA"/>
+        <text x="784" y="224" class="lg" fill="#12242E" text-anchor="middle">Fulfils by hand</text>
+        <text x="784" y="241" class="sm" fill="#5C6A6E" text-anchor="middle">buys card or</text>
+        <text x="784" y="256" class="sm" fill="#5C6A6E" text-anchor="middle">makes donation</text>
+        <path d="M784 270 L784 320" stroke="#8FA4AB" stroke-width="1.3" marker-end="url(#g2)"/>
+        <rect x="712" y="320" width="144" height="46" rx="7" fill="#E4F0EB" stroke="#0F6B57"/>
+        <text x="784" y="340" class="sm" fill="#0B4F40" text-anchor="middle">Marks fulfilled</text>
+        <text x="784" y="356" class="xs" fill="#0F6B57" text-anchor="middle">panelist sees it</text>
+
+        <defs>
+          <marker id="a2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 z" fill="#0F6B57"/></marker>
+          <marker id="b3" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 z" fill="#9A5B2E"/></marker>
+          <marker id="r2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 z" fill="#A5352B"/></marker>
+          <marker id="g2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 z" fill="#8FA4AB"/></marker>
+        </defs>
+      </svg>
+    </div>
+  </div>
+
+  <!-- ==================== 3. STATE MACHINES ==================== -->
+  <div class="card">
+    <h2 class="mt0">3. What can change, and when</h2>
+    <div class="svg-wrap">
+      <svg viewBox="0 0 880 250" width="100%" height="250" role="img"
+           aria-label="State machines for surveys and redemptions">
+
+        <text x="26" y="34" class="ttl" fill="#7A8A8F">Survey record</text>
+        <rect x="26" y="48" width="150" height="52" rx="9" fill="#E4F0EB" stroke="#0F6B57" stroke-width="1.5"/>
+        <text x="101" y="72" class="lg" fill="#0B4F40" text-anchor="middle">available</text>
+        <text x="101" y="89" class="xs" fill="#0F6B57" text-anchor="middle">counts toward balance</text>
+        <path d="M176 74 L268 74" stroke="#9A5B2E" stroke-width="1.5" marker-end="url(#b4)"/>
+        <text x="222" y="66" class="xs" fill="#9A5B2E" text-anchor="middle">redeemed</text>
+        <rect x="270" y="48" width="150" height="52" rx="9" fill="#F7F5F0" stroke="#DCD6CA"/>
+        <text x="345" y="72" class="lg" fill="#12242E" text-anchor="middle">redeemed</text>
+        <text x="345" y="89" class="xs" fill="#7A8A8F" text-anchor="middle">stays on the record</text>
+        <text x="440" y="78" class="sm" fill="#5C6A6E">one direction only — never goes back</text>
+
+        <text x="26" y="146" class="ttl" fill="#7A8A8F">Redemption request</text>
+        <rect x="26" y="160" width="150" height="52" rx="9" fill="#FDF6E6" stroke="#8A6410" stroke-width="1.5"/>
+        <text x="101" y="184" class="lg" fill="#8A6410" text-anchor="middle">pending</text>
+        <text x="101" y="201" class="xs" fill="#8A6410" text-anchor="middle">owner must act</text>
+        <path d="M176 186 L268 186" stroke="#0F6B57" stroke-width="1.5" marker-end="url(#a3)"/>
+        <text x="222" y="178" class="xs" fill="#0F6B57" text-anchor="middle">owner ticks</text>
+        <rect x="270" y="160" width="150" height="52" rx="9" fill="#E4F0EB" stroke="#0F6B57" stroke-width="1.5"/>
+        <text x="345" y="184" class="lg" fill="#0B4F40" text-anchor="middle">fulfilled</text>
+        <text x="345" y="201" class="xs" fill="#0F6B57" text-anchor="middle">card sent / donated</text>
+        <path d="M345 212 C 300 240, 190 240, 130 214" stroke="#8FA4AB" stroke-width="1.3"
+              stroke-dasharray="4 3" marker-end="url(#g3)"/>
+        <text x="440" y="190" class="sm" fill="#5C6A6E">reversible — mistakes can be undone</text>
+
+        <defs>
+          <marker id="a3" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 z" fill="#0F6B57"/></marker>
+          <marker id="b4" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 z" fill="#9A5B2E"/></marker>
+          <marker id="g3" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 z" fill="#8FA4AB"/></marker>
+        </defs>
+      </svg>
+    </div>
+  </div>
+
+  <!-- ==================== 4. WEEKLY CYCLE ==================== -->
+  <div class="card">
+    <h2 class="mt0">4. Your week, once this is live</h2>
+    <p style="font-size:14.5px;color:var(--muted)">
+      The whole operating routine. Everything else runs itself.
+    </p>
+    <div class="svg-wrap">
+      <svg viewBox="0 0 880 200" width="100%" height="200" role="img"
+           aria-label="Weekly operating cycle for the owner">
+        <g>
+          <rect x="20" y="60" width="150" height="66" rx="10" fill="#FCF6F0" stroke="#9A5B2E"/>
+          <text x="95" y="86" class="lg" fill="#12242E" text-anchor="middle">Export</text>
+          <text x="95" y="103" class="sm" fill="#5C6A6E" text-anchor="middle">from survey tool</text>
+          <text x="95" y="118" class="xs" fill="#9A5B2E" text-anchor="middle">2 minutes</text>
+          <path d="M170 93 L204 93" stroke="#8FA4AB" stroke-width="1.5" marker-end="url(#g4)"/>
+
+          <rect x="206" y="60" width="150" height="66" rx="10" fill="#F1F8F5" stroke="#0F6B57"/>
+          <text x="281" y="86" class="lg" fill="#12242E" text-anchor="middle">Upload + check</text>
+          <text x="281" y="103" class="sm" fill="#5C6A6E" text-anchor="middle">preview, then confirm</text>
+          <text x="281" y="118" class="xs" fill="#0F6B57" text-anchor="middle">3 minutes</text>
+          <path d="M356 93 L390 93" stroke="#8FA4AB" stroke-width="1.5" marker-end="url(#g4)"/>
+
+          <rect x="392" y="60" width="150" height="66" rx="10" fill="#fff" stroke="#DCD6CA"/>
+          <text x="467" y="86" class="lg" fill="#12242E" text-anchor="middle">Panelists redeem</text>
+          <text x="467" y="103" class="sm" fill="#5C6A6E" text-anchor="middle">on their own time</text>
+          <text x="467" y="118" class="xs" fill="#8FA4AB" text-anchor="middle">you do nothing</text>
+          <path d="M542 93 L576 93" stroke="#8FA4AB" stroke-width="1.5" marker-end="url(#g4)"/>
+
+          <rect x="578" y="60" width="150" height="66" rx="10" fill="#F1F8F5" stroke="#0F6B57"/>
+          <text x="653" y="86" class="lg" fill="#12242E" text-anchor="middle">Fulfil the queue</text>
+          <text x="653" y="103" class="sm" fill="#5C6A6E" text-anchor="middle">cards and donations</text>
+          <text x="653" y="118" class="xs" fill="#0F6B57" text-anchor="middle">when convenient</text>
+
+          <path d="M728 93 C 790 93, 800 160, 700 170 L 130 170 C 40 170, 30 130, 40 126"
+                stroke="#8FA4AB" stroke-width="1.3" stroke-dasharray="5 4" fill="none" marker-end="url(#g4)"/>
+          <text x="420" y="186" class="sm" fill="#7A8A8F" text-anchor="middle">next week</text>
+        </g>
+        <defs>
+          <marker id="g4" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 z" fill="#8FA4AB"/></marker>
+        </defs>
+      </svg>
+    </div>
+    <div class="note" style="margin-bottom:0">
+      <strong>About five minutes a week</strong>
+      That is the whole operating cost once it is running. Nothing needs a developer,
+      nothing needs a licence renewal, and the preview step means a bad file can be
+      caught before it touches anyone's balance.
+    </div>
+  </div>
+</div>
+
+<script>document.getElementById('hdr').innerHTML = adminHeader('Panelist Rewards — Data Flow');</script>
+</body>
+</html>

@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Emails — Panelist Rewards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<script src="assets/store.js"></script>
+<script src="assets/nav.js"></script>
+<script>demoBar('emails.html')</script>
+<div id="hdr"></div>
+
+<div class="wrap">
+  <h1>Emails the system sends</h1>
+  <p class="lead">
+    Five templates. Every one is triggered by something that happened in the portal —
+    nothing is sent on a schedule, so there is nothing to babysit.
+  </p>
+
+  <div class="card">
+    <h3 class="mt0">Outbox from this demo session</h3>
+    <p style="font-size:14px;color:var(--muted)">
+      Anything you have done in the prototype — a password reset, a redemption — queued a real
+      message here.
+    </p>
+    <div id="outbox"></div>
+  </div>
+
+  <div class="tabs" id="tabs"></div>
+  <div id="tplBody"></div>
+</div>
+
+<script>
+const TPL = {
+  reset: {
+    label: 'Password reset',
+    trigger: 'Panelist requests a reset from the forgot-password screen',
+    to: p => p.email,
+    subject: 'Reset your Panelist Rewards password',
+    body: p => `
+      <p>Hi ${p.first},</p>
+      <p>We received a request to reset the password for your panelist account.</p>
+      <p style="text-align:center;margin:26px 0">
+        <span style="display:inline-block;background:#0F6B57;color:#fff;padding:12px 26px;
+              border-radius:8px;font-weight:600">Set a new password</span>
+      </p>
+      <p><strong>This link expires in 30 minutes.</strong> If it runs out, just request another
+         one from the sign-in page.</p>
+      <p>If you did not ask for this, you can ignore this email — your password will not change.</p>`
+  },
+  'redeem-cash': {
+    label: 'Cash redemption',
+    trigger: 'Panelist confirms a cash redemption',
+    to: p => p.email,
+    subject: 'Your Visa prepaid card request is confirmed',
+    body: (p, m) => `
+      <p>Hi ${p.first},</p>
+      <p>We have recorded your request to redeem
+         <strong>${m ? money(m.amount) : '$20.00'}</strong> as a Visa prepaid card.</p>
+      <table style="width:100%;border-collapse:collapse;margin:20px 0;font-size:14px">
+        <tr><td style="padding:8px 0;color:#5C6A6E">Amount</td>
+            <td style="padding:8px 0;text-align:right;font-weight:700">${m ? money(m.amount) : '$20.00'}</td></tr>
+        <tr><td style="padding:8px 0;color:#5C6A6E">Reward type</td>
+            <td style="padding:8px 0;text-align:right">Visa prepaid card</td></tr>
+        <tr><td style="padding:8px 0;color:#5C6A6E">Sent to</td>
+            <td style="padding:8px 0;text-align:right">${p.email}</td></tr>
+        <tr><td style="padding:8px 0;color:#5C6A6E;border-top:1px solid #E4DFD5">New balance</td>
+            <td style="padding:8px 0;text-align:right;border-top:1px solid #E4DFD5">$0.00</td></tr>
+      </table>
+      <p>Your card is issued by hand, usually within a few business days. Your lifetime
+         totals stay on your account — only the available balance resets.</p>
+      <p>Four more surveys and you can redeem again.</p>`
+  },
+  'redeem-charity': {
+    label: 'Donation receipt',
+    trigger: 'Panelist confirms a charity donation',
+    to: p => p.email,
+    subject: 'Thank you — your donation is confirmed',
+    body: (p, m) => `
+      <p>Hi ${p.first},</p>
+      <p>Thank you for donating your rewards balance.</p>
+      <table style="width:100%;border-collapse:collapse;margin:20px 0;font-size:14px">
+        <tr><td style="padding:8px 0;color:#5C6A6E">Donation</td>
+            <td style="padding:8px 0;text-align:right;font-weight:700">${m ? money(m.amount) : '$20.00'}</td></tr>
+        <tr><td style="padding:8px 0;color:#5C6A6E">Organisation</td>
+            <td style="padding:8px 0;text-align:right">${m ? m.target : 'Feeding America'}</td></tr>
+        <tr><td style="padding:8px 0;color:#5C6A6E;border-top:1px solid #E4DFD5">New balance</td>
+            <td style="padding:8px 0;text-align:right;border-top:1px solid #E4DFD5">$0.00</td></tr>
+      </table>
+      <p>Keep this email as your receipt. The donation is made on your behalf within a few
+         business days.</p>`
+  },
+  'admin-fulfil': {
+    label: 'Admin: what to fulfill',
+    trigger: 'Any redemption is confirmed',
+    to: () => 'owner@panelrewards.example',
+    subject: 'Action needed: 1 reward to fulfill',
+    body: (p, m) => `
+      <p>A panelist has redeemed their balance. Here is what to do:</p>
+      <table style="width:100%;border-collapse:collapse;margin:20px 0;font-size:14px">
+        <tr><td style="padding:8px 0;color:#5C6A6E">Panelist</td>
+            <td style="padding:8px 0;text-align:right;font-weight:600">${p.first} ${p.last} (${p.id})</td></tr>
+        <tr><td style="padding:8px 0;color:#5C6A6E">Fulfill</td>
+            <td style="padding:8px 0;text-align:right">
+              ${m && m.type === 'charity' ? 'Donation to ' + m.target : 'Visa prepaid card'}</td></tr>
+        <tr><td style="padding:8px 0;color:#5C6A6E">Amount</td>
+            <td style="padding:8px 0;text-align:right;font-weight:700">${m ? money(m.amount) : '$20.00'}</td></tr>
+        <tr><td style="padding:8px 0;color:#5C6A6E">Send to</td>
+            <td style="padding:8px 0;text-align:right">${p.email}</td></tr>
+      </table>
+      <p style="text-align:center;margin:26px 0">
+        <span style="display:inline-block;background:#0F6B57;color:#fff;padding:12px 26px;
+              border-radius:8px;font-weight:600">Open the redemption queue</span>
+      </p>
+      <p>Mark it fulfilled in the admin area once it is done, and the panelist will see the
+         status change.</p>`
+  },
+  welcome: {
+    label: 'Welcome / set password',
+    trigger: 'A panelist is created by the bulk import (optional)',
+    to: p => p.email,
+    subject: 'Your Panelist Rewards account is ready',
+    body: p => `
+      <p>Hi ${p.first},</p>
+      <p>An account has been set up for you on the panelist rewards portal, where you can see
+         the surveys you have completed and cash out your balance.</p>
+      <p style="text-align:center;margin:26px 0">
+        <span style="display:inline-block;background:#0F6B57;color:#fff;padding:12px 26px;
+              border-radius:8px;font-weight:600">Choose your password</span>
+      </p>
+      <p>Every completed survey is worth $5.00. Once you reach $20.00 you can take it as a
+         Visa prepaid card or donate it to charity.</p>
+      <p style="font-size:13px;color:#5C6A6E">We never send passwords by email — this link lets
+         you set your own.</p>`
+  }
+};
+
+let tab = 'redeem-cash';
+
+function boot() {
+  document.getElementById('hdr').innerHTML = adminHeader('Panelist Rewards — Email templates');
+  document.getElementById('tabs').innerHTML = Object.entries(TPL)
+    .map(([k, t]) => `<button class="tab ${k === tab ? 'on' : ''}" onclick="go('${k}')">${t.label}</button>`)
+    .join('');
+  paintOutbox();
+  paintTpl();
+}
+
+function go(k) { tab = k; boot(); }
+
+function paintOutbox() {
+  const o = Store.state.outbox;
+  document.getElementById('outbox').innerHTML = o.length ? o.slice(0, 8).map(m => `
+    <div style="display:flex;gap:12px;align-items:center;padding:10px 0;
+         border-bottom:1px solid var(--line-2);font-size:13.5px;flex-wrap:wrap">
+      <span class="badge badge-wait">${TPL[m.kind] ? TPL[m.kind].label : m.kind}</span>
+      <span style="flex:1;min-width:180px">to <strong>${m.to}</strong></span>
+      ${m.amount ? `<span class="num" style="font-weight:600">${money(m.amount)}</span>` : ''}
+      <span style="color:var(--muted-2)">${m.date}</span>
+    </div>`).join('') : `
+    <div class="center" style="padding:20px;color:var(--muted-2);font-size:13.5px">
+      Nothing sent yet. Redeem a balance on the
+      <a href="dashboard.html">dashboard</a> and it will appear here.
+    </div>`;
+}
+
+function paintTpl() {
+  const t = TPL[tab];
+  const p = Store.me();
+  const m = Store.state.outbox.find(x => x.kind === tab);
+  const rec = m ? { amount: m.amount, target: m.target, type: tab === 'redeem-charity' ? 'charity' : 'cash' } : null;
+
+  document.getElementById('tplBody').innerHTML = `
+    <div class="card">
+      <div class="note" style="margin-top:0">
+        <strong>Trigger</strong>${t.trigger}
+      </div>
+
+      <div style="border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:18px">
+        <div style="background:var(--cream);padding:14px 18px;border-bottom:1px solid var(--line-2);
+             font-size:13.5px">
+          <div><span style="color:var(--muted-2)">To:</span> <strong>${t.to(p)}</strong></div>
+          <div><span style="color:var(--muted-2)">Subject:</span> <strong>${t.subject}</strong></div>
+        </div>
+        <div style="padding:26px 24px;background:#fff;font-size:14.5px;line-height:1.65;color:#12242E">
+          <div style="font-family:var(--serif);font-size:20px;color:var(--green);
+               padding-bottom:16px;border-bottom:1px solid #EFEBE3;margin-bottom:20px">
+            Panelist Rewards
+          </div>
+          ${t.body(p, rec)}
+          <div style="margin-top:26px;padding-top:16px;border-top:1px solid #EFEBE3;
+               font-size:12.5px;color:#7A8A8F">
+            You are receiving this because you are a member of our survey panel.
+            <a href="#" style="color:#0F6B57">Unsubscribe</a>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+boot();
+</script>
+</body>
+</html>

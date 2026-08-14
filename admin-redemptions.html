@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Redemption queue — Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<script src="assets/store.js"></script>
+<script src="assets/nav.js"></script>
+<script>demoBar('admin-redemptions.html')</script>
+<div id="hdr"></div>
+
+<div class="wrap">
+  <h1>Redemption queue</h1>
+  <p class="lead">
+    What to fulfill, and for whom. Tick a row once the card has been sent or the
+    donation made — the panelist sees the status change on their dashboard.
+  </p>
+
+  <div class="stats" id="totals"></div>
+
+  <div class="card">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">
+      <button class="btn btn-ghost btn-sm" id="fAll"    onclick="setFilter('all')">All</button>
+      <button class="btn btn-ghost btn-sm" id="fPending" onclick="setFilter('pending')">To fulfill</button>
+      <button class="btn btn-ghost btn-sm" id="fDone"   onclick="setFilter('fulfilled')">Fulfilled</button>
+    </div>
+
+    <div class="table-scroll">
+      <table>
+        <thead><tr>
+          <th>Request</th><th>Panelist</th><th>Type</th><th>Send to</th>
+          <th class="num">Amount</th><th>Date</th><th>Status</th><th></th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="note">
+    <strong>No payment gateway is involved</strong>
+    The portal records the request and emails the owner what to do. Buying the Visa card
+    or making the donation happens outside the system, exactly as described in your brief.
+  </div>
+</div>
+
+<script>
+let filter = 'pending';
+
+function boot() {
+  document.getElementById('hdr').innerHTML = adminHeader('Panelist Rewards — Redemptions');
+  paint();
+}
+
+function setFilter(f) { filter = f; paint(); }
+
+function paint() {
+  const all = Store.pendingRedemptions();
+  const pending = all.filter(r => r.status === 'pending');
+
+  document.getElementById('totals').innerHTML = `
+    <div class="stat"><div class="k">Waiting to fulfill</div>
+      <div class="v ${pending.length ? 'green' : ''}">${pending.length}</div></div>
+    <div class="stat"><div class="k">Value outstanding</div>
+      <div class="v">${money(pending.reduce((a, r) => a + r.amount, 0))}</div></div>
+    <div class="stat"><div class="k">Cards to send</div>
+      <div class="v">${pending.filter(r => r.type === 'cash').length}</div></div>
+    <div class="stat"><div class="k">Donations to make</div>
+      <div class="v">${pending.filter(r => r.type === 'charity').length}</div></div>`;
+
+  ['All', 'Pending', 'Done'].forEach((k, i) => {
+    const btn = document.getElementById('f' + k);
+    const on = filter === ['all', 'pending', 'fulfilled'][i];
+    btn.style.background = on ? 'var(--green)' : 'transparent';
+    btn.style.color = on ? '#fff' : 'var(--ink)';
+    btn.style.borderColor = on ? 'var(--green)' : 'var(--line)';
+  });
+
+  const list = all.filter(r => filter === 'all' || r.status === filter);
+
+  document.getElementById('rows').innerHTML = list.map(r => `
+    <tr>
+      <td class="mono" style="font-size:12.5px">${r.id}</td>
+      <td>
+        <div style="font-weight:600">${r.panelist.first} ${r.panelist.last}</div>
+        <div style="font-size:12.5px;color:var(--muted-2)">${r.panelist.email}</div>
+      </td>
+      <td>
+        <span class="badge ${r.type === 'cash' ? 'badge-ok' : 'badge-brown'}">
+          ${r.type === 'cash' ? 'Visa card' : 'Donation'}
+        </span>
+      </td>
+      <td style="font-size:13.5px">
+        ${r.type === 'cash'
+          ? 'Email to <strong>' + r.panelist.email + '</strong>'
+          : '<strong>' + r.target + '</strong>'}
+      </td>
+      <td class="num" style="font-weight:700">${money(r.amount)}</td>
+      <td style="font-size:13.5px;color:var(--muted)">${r.date}</td>
+      <td><span class="badge ${r.status === 'fulfilled' ? 'badge-ok' : 'badge-warn'}">${r.status}</span></td>
+      <td class="right">
+        <button class="btn ${r.status === 'fulfilled' ? 'btn-ghost' : ''} btn-sm"
+                onclick="toggle('${r.panelist.id}','${r.id}',${r.status !== 'fulfilled'})">
+          ${r.status === 'fulfilled' ? 'Undo' : 'Mark fulfilled'}
+        </button>
+      </td>
+    </tr>`).join('') || `
+    <tr><td colspan="8" class="center" style="padding:26px;color:var(--muted-2);font-size:13.5px">
+      ${filter === 'pending'
+        ? 'Nothing waiting. Everything requested has been fulfilled.'
+        : 'No redemption requests to show.'}
+    </td></tr>`;
+}
+
+function toggle(pid, rid, done) { Store.fulfil(pid, rid, done); paint(); }
+
+boot();
+</script>
+</body>
+</html>

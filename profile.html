@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Profile — Panelist Rewards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<script src="assets/store.js"></script>
+<script src="assets/nav.js"></script>
+<script>demoBar('profile.html')</script>
+<div id="hdr"></div>
+
+<div class="wrap wrap-narrow">
+  <h1>Profile information</h1>
+  <p class="lead">
+    Keep this current — your prepaid card and donation receipts are sent to the
+    email address below.
+  </p>
+
+  <div id="saved" class="hidden note" style="margin-bottom:18px">
+    <strong>Saved</strong>Your profile has been updated.
+  </div>
+
+  <form onsubmit="return saveProfile(event)">
+
+    <div class="card">
+      <h3 class="mt0">Your details</h3>
+      <div class="row">
+        <div class="field"><label for="first">First name</label><input type="text" id="first" required></div>
+        <div class="field"><label for="last">Last name</label><input type="text" id="last" required></div>
+      </div>
+      <div class="row">
+        <div class="field"><label for="email">Email address</label><input type="email" id="email" required></div>
+        <div class="field"><label for="phone">Mobile</label><input type="tel" id="phone"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 class="mt0">Mailing address</h3>
+      <div class="field"><label for="street">Street address</label><input type="text" id="street"></div>
+      <div class="field">
+        <label for="unit">Apartment or unit <span style="font-weight:400;color:var(--muted-2)">(optional)</span></label>
+        <input type="text" id="unit">
+      </div>
+      <div class="row">
+        <div class="field"><label for="city">City</label><input type="text" id="city"></div>
+        <div class="field">
+          <label for="state">State</label>
+          <select id="state"></select>
+        </div>
+      </div>
+      <div class="field" style="max-width:200px">
+        <label for="zip">ZIP code</label><input type="text" id="zip">
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 class="mt0">Change password</h3>
+      <p style="font-size:13.5px;color:var(--muted)">
+        Leave these blank to keep your current password.
+      </p>
+      <div class="row">
+        <div class="field"><label for="cpw">Current password</label><input type="password" id="cpw"></div>
+        <div class="field"><label for="npw">New password</label><input type="password" id="npw"></div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:26px">
+      <button class="btn">Save changes</button>
+      <a class="btn btn-ghost" href="dashboard.html">Cancel</a>
+    </div>
+  </form>
+
+  <div class="card-flat center">
+    <div style="font-size:13.5px;color:var(--muted)">
+      No longer want to take part?
+      <a href="#" onclick="alert('In the real build this opens the unsubscribe confirmation. Your balance stays on the account until you redeem it.');return false">
+        Unsubscribe from the panel
+      </a>
+    </div>
+  </div>
+
+  <div class="note" style="margin-top:20px">
+    <strong>Prototype note</strong>
+    Name, email and password are WordPress core user fields. The address and mobile
+    are stored as user meta by the custom plugin. Nothing here needs a profile plugin —
+    it is one form writing to fields WordPress already has.
+  </div>
+</div>
+
+<script>
+function fill() {
+  const p = Store.me();
+  document.getElementById('hdr').innerHTML = panelHeader();
+
+  document.getElementById('state').innerHTML =
+    STATES.map(s => `<option ${s === p.state ? 'selected' : ''}>${s}</option>`).join('');
+
+  ['first','last','email','phone','street','unit','city','zip'].forEach(k =>
+    document.getElementById(k).value = p[k] || '');
+}
+
+function saveProfile(e) {
+  e.preventDefault();
+  const p = Store.me();
+  ['first','last','email','phone','street','unit','city','zip'].forEach(k =>
+    p[k] = document.getElementById(k).value.trim());
+  p.state = document.getElementById('state').value;
+  Store.save();
+
+  document.getElementById('hdr').innerHTML = panelHeader();  // header reflects the change at once
+  const s = document.getElementById('saved');
+  s.classList.remove('hidden');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  setTimeout(() => s.classList.add('hidden'), 3500);
+  return false;
+}
+
+fill();
+</script>
+</body>
+</html>

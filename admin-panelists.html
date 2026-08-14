@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panelists — Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<script src="assets/store.js"></script>
+<script src="assets/nav.js"></script>
+<script>demoBar('admin-panelists.html')</script>
+<div id="hdr"></div>
+
+<div class="wrap">
+  <h1>Panelists</h1>
+  <p class="lead">
+    Everyone on the panel, with balances and survey counts. Plain admin screen —
+    no dashboard design work, as you asked.
+  </p>
+
+  <div class="stats" id="totals"></div>
+
+  <div class="card">
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px">
+      <input type="text" id="q" placeholder="Search by name or email" oninput="paint()"
+             style="max-width:320px">
+      <span class="sp" style="flex:1"></span>
+      <span id="count" style="font-size:13px;color:var(--muted-2)"></span>
+    </div>
+
+    <div class="table-scroll">
+      <table>
+        <thead><tr>
+          <th>Panelist</th><th>ID</th><th class="num">Surveys</th>
+          <th class="num">Lifetime</th><th class="num">Cash</th><th class="num">Charity</th>
+          <th class="num">Balance</th><th>Books</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 class="mt0">Ledger integrity</h3>
+    <p style="font-size:14px;color:var(--muted)">
+      Your rule — cash + charity + balance must always equal lifetime earned — checked
+      against every panelist right now. This is enforced when the data is written, so it
+      cannot drift; this panel just proves it.
+    </p>
+    <div id="integrity"></div>
+  </div>
+</div>
+
+<script>
+function boot() {
+  document.getElementById('hdr').innerHTML = adminHeader('Panelist Rewards — Panelists');
+  paint();
+}
+
+function paint() {
+  const q = document.getElementById('q').value.trim().toLowerCase();
+  const all = Store.state.panelists;
+  const list = all.filter(p =>
+    !q || (p.first + ' ' + p.last).toLowerCase().includes(q) || p.email.toLowerCase().includes(q));
+
+  const sum = k => all.reduce((a, p) => a + p[k], 0);
+  document.getElementById('totals').innerHTML = `
+    <div class="stat"><div class="k">Panelists</div><div class="v">${all.length}</div></div>
+    <div class="stat"><div class="k">Owed right now</div><div class="v green">${money(sum('balance'))}</div></div>
+    <div class="stat"><div class="k">Paid as cash</div><div class="v">${money(sum('totalCash'))}</div></div>
+    <div class="stat"><div class="k">Donated</div><div class="v">${money(sum('totalDonated'))}</div></div>`;
+
+  document.getElementById('count').textContent =
+    list.length + ' of ' + all.length + ' shown';
+
+  document.getElementById('rows').innerHTML = list.map(p => {
+    const eligible = p.balance >= RULES.MIN_REDEEM;
+    const iv = Store.integrity(p);
+    return `<tr>
+      <td>
+        <div style="font-weight:600">${p.first} ${p.last}</div>
+        <div style="font-size:12.5px;color:var(--muted-2)">${p.email}</div>
+      </td>
+      <td class="mono" style="font-size:12.5px">${p.id}</td>
+      <td class="num">${p.surveys.length}</td>
+      <td class="num">${money(p.lifetimeEarned)}</td>
+      <td class="num">${money(p.totalCash)}</td>
+      <td class="num">${money(p.totalDonated)}</td>
+      <td class="num">
+        <strong style="color:${eligible ? 'var(--green)' : 'var(--ink)'}">${money(p.balance)}</strong>
+        ${eligible ? '<div><span class="badge badge-ok" style="margin-top:3px">can redeem</span></div>' : ''}
+      </td>
+      <td><span class="badge ${iv.ok ? 'badge-ok' : 'badge-danger'}">${iv.ok ? 'balanced' : 'error'}</span></td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="8" class="center" style="color:var(--muted-2)">No panelists match that search.</td></tr>';
+
+  document.getElementById('integrity').innerHTML = all.map(p => {
+    const iv = Store.integrity(p);
+    return `<div style="display:flex;gap:12px;align-items:center;padding:9px 0;
+         border-bottom:1px solid var(--line-2);font-size:13.5px;flex-wrap:wrap">
+      <span style="color:${iv.ok ? 'var(--green)' : 'var(--danger)'};font-weight:700">${iv.ok ? '✓' : '✗'}</span>
+      <span style="min-width:150px;font-weight:600">${p.first} ${p.last}</span>
+      <span class="mono" style="color:var(--muted)">
+        ${money(p.totalCash)} + ${money(p.totalDonated)} + ${money(p.balance)} = ${money(iv.sum)}
+      </span>
+      <span style="color:var(--muted-2)">vs lifetime ${money(iv.lifetime)}</span>
+    </div>`;
+  }).join('') + `
+    <div style="margin-top:14px;padding:11px 14px;border-radius:9px;
+         background:${Store.allIntegrityOk() ? 'var(--green-wash)' : 'var(--danger-wash)'};
+         color:${Store.allIntegrityOk() ? 'var(--green-dark)' : 'var(--danger)'};font-size:14px;font-weight:600">
+      ${Store.allIntegrityOk()
+        ? '✓ All ' + all.length + ' panelists balance. The books are consistent.'
+        : '✗ One or more panelists do not balance — this would block further writes.'}
+    </div>`;
+}
+
+boot();
+</script>
+</body>
+</html>

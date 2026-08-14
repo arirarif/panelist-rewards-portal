@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard — Panelist Rewards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<script src="assets/store.js"></script>
+<script src="assets/nav.js"></script>
+<script>demoBar('dashboard.html')</script>
+<div id="hdr"></div>
+
+<div class="wrap">
+
+  <!-- greeting changes above / below the threshold -->
+  <div style="margin-bottom:22px">
+    <h1 id="greet" class="mb0"></h1>
+    <div id="sub" style="color:var(--muted);font-size:15px"></div>
+  </div>
+
+  <!-- three stats -->
+  <div class="stats">
+    <div class="stat"><div class="k">Surveys completed</div><div class="v" id="sCount"></div></div>
+    <div class="stat"><div class="k">Lifetime earned</div><div class="v" id="sLife"></div></div>
+    <div class="stat"><div class="k">Available to redeem</div><div class="v green" id="sAvail"></div></div>
+  </div>
+
+  <!-- progress toward $20 + status badge -->
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <div style="font-weight:600;font-size:14.5px">Progress to the $20.00 minimum</div>
+      <span id="badge" class="badge"></span>
+    </div>
+    <div class="progress"><i id="bar"></i></div>
+    <div id="progressNote" style="font-size:13.5px;color:var(--muted)"></div>
+
+    <div style="display:flex;gap:12px;margin-top:20px;flex-wrap:wrap">
+      <button class="btn" id="btnCash" onclick="openModal('cash')">Redeem for cash</button>
+      <button class="btn btn-brown" id="btnCharity" onclick="openModal('charity')">Donate to charity</button>
+    </div>
+    <div id="lockNote" class="hint hidden" style="margin-top:10px"></div>
+  </div>
+
+  <div class="row" style="align-items:start">
+    <!-- completed surveys, newest first -->
+    <div class="card">
+      <h3 class="mt0">Completed surveys</h3>
+      <div id="surveyList" style="max-height:420px;overflow-y:auto;margin:0 -8px"></div>
+    </div>
+
+    <div>
+      <!-- account totals -->
+      <div class="card">
+        <h3 class="mt0">Account totals</h3>
+        <table>
+          <tr><td style="border:0;padding:8px 0">Redeemed for cash</td>
+              <td class="num" style="border:0;padding:8px 0" id="tCash"></td></tr>
+          <tr><td style="border:0;padding:8px 0">Donated to charity</td>
+              <td class="num" style="border:0;padding:8px 0" id="tChar"></td></tr>
+          <tr><td style="border:0;padding:8px 0;border-top:1px solid var(--line-2)">Current balance</td>
+              <td class="num" style="border:0;padding:8px 0;border-top:1px solid var(--line-2);
+                  font-weight:700;color:var(--green)" id="tBal"></td></tr>
+        </table>
+        <div id="invariant" style="margin-top:12px;font-size:12.5px;padding:9px 11px;border-radius:8px"></div>
+      </div>
+
+      <!-- redemption history + empty state -->
+      <div class="card">
+        <h3 class="mt0">Redemption history</h3>
+        <div id="history"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- two static info cards -->
+  <div class="row">
+    <div class="card-flat">
+      <div style="font-weight:600;margin-bottom:5px">How rewards work</div>
+      <div style="font-size:13.5px;color:var(--muted)">
+        Every completed survey adds $5.00 to your balance. Once you reach $20.00
+        you can cash out the full amount as a prepaid Visa card, or donate it to
+        one of four charities. Your survey counts update once a week.
+      </div>
+    </div>
+    <div class="card-flat">
+      <div style="font-weight:600;margin-bottom:5px">Questions about a payout?</div>
+      <div style="font-size:13.5px;color:var(--muted)">
+        Cards and donations are fulfilled by hand, usually within a few business days
+        of your request. If something looks wrong, email
+        <a href="mailto:support@panelrewards.example">support@panelrewards.example</a>.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ MODALS ============================ -->
+
+<!-- redeem for cash -->
+<div id="mCash" class="overlay hidden">
+  <div class="modal">
+    <h2 class="mt0">Redeem for cash</h2>
+    <p style="color:var(--muted);font-size:14.5px">
+      This cashes out your <strong style="color:var(--ink)" id="cashAmt"></strong> balance in full.
+      Redemption is all or nothing — there is no partial cash out.
+    </p>
+
+    <div class="choice on" style="cursor:default">
+      <div class="dot"></div>
+      <div>
+        <div class="t">Visa prepaid card</div>
+        <div class="d">Spend anywhere Visa is accepted</div>
+      </div>
+    </div>
+
+    <div class="card-flat" style="margin:16px 0">
+      <div style="font-size:12.5px;color:var(--muted-2);font-weight:600">SENT TO</div>
+      <div id="cashEmail" style="font-size:14.5px;margin-top:3px"></div>
+      <div class="hint">Change this on your profile page before redeeming.</div>
+    </div>
+
+    <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
+      <button class="btn btn-ghost" onclick="closeModals()">Cancel</button>
+      <button class="btn" onclick="doRedeem('cash')">Confirm redemption</button>
+    </div>
+  </div>
+</div>
+
+<!-- donate to charity -->
+<div id="mCharity" class="overlay hidden">
+  <div class="modal">
+    <h2 class="mt0">Donate to charity</h2>
+    <p style="color:var(--muted);font-size:14.5px">
+      Your full <strong style="color:var(--ink)" id="charAmt"></strong> balance goes to the
+      organisation you choose. Pick one to continue.
+    </p>
+
+    <div id="charityList"></div>
+
+    <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px">
+      <button class="btn btn-ghost" onclick="closeModals()">Cancel</button>
+      <button class="btn btn-brown" id="btnDonate" disabled onclick="doRedeem('charity')">Donate</button>
+    </div>
+  </div>
+</div>
+
+<!-- confirmation — separate copy for cash vs donation -->
+<div id="mDone" class="overlay hidden">
+  <div class="modal center">
+    <div style="width:52px;height:52px;border-radius:50%;margin:0 auto 16px;
+         display:flex;align-items:center;justify-content:center;font-size:24px"
+         id="doneIcon"></div>
+    <h2 class="mt0" id="doneTitle"></h2>
+    <p style="color:var(--muted);font-size:14.5px" id="doneBody"></p>
+
+    <div style="padding:16px;background:var(--cream);border-radius:10px;font-size:14px;
+         color:var(--muted);margin:18px 0" id="doneFooter"></div>
+
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+      <button class="btn" onclick="closeModals();render()">Back to dashboard</button>
+      <a class="btn btn-ghost" href="emails.html">See the email →</a>
+    </div>
+  </div>
+</div>
+
+<script>
+let picked = null;
+
+function render() {
+  const p = Store.me();
+  document.getElementById('hdr').innerHTML = panelHeader();
+
+  const eligible = Store.eligible(p);
+  const unredeemed = Store.unredeemedCount(p);
+  const toGo = Store.surveysToGo(p);
+
+  /* greeting swaps on the threshold, exactly as the prototype does */
+  document.getElementById('greet').textContent = eligible
+    ? 'You have ' + money(p.balance) + ' ready, ' + p.first + '.'
+    : 'Nice work, ' + p.first + '.';
+  document.getElementById('sub').textContent = eligible
+    ? 'From ' + unredeemed + ' surveys since your last redemption'
+    : toGo + (toGo === 1 ? ' more survey' : ' more surveys') + ' and you can redeem.';
+
+  document.getElementById('sCount').textContent = p.surveys.length;
+  document.getElementById('sLife').textContent  = money(p.lifetimeEarned);
+  document.getElementById('sAvail').textContent = money(p.balance);
+
+  const pct = Math.min(100, (p.balance / RULES.MIN_REDEEM) * 100);
+  document.getElementById('bar').style.width = pct + '%';
+
+  const badge = document.getElementById('badge');
+  badge.textContent = eligible ? 'Ready to redeem' : 'Building up';
+  badge.className = 'badge ' + (eligible ? 'badge-ok' : 'badge-wait');
+
+  document.getElementById('progressNote').textContent = eligible
+    ? 'You are over the minimum. Redeem whenever you like.'
+    : money(p.balance) + ' of ' + money(RULES.MIN_REDEEM) + ' — ' + toGo +
+      (toGo === 1 ? ' survey to go.' : ' surveys to go.');
+
+  /* buttons disabled below the threshold */
+  document.getElementById('btnCash').disabled = !eligible;
+  document.getElementById('btnCharity').disabled = !eligible;
+  const lock = document.getElementById('lockNote');
+  lock.classList.toggle('hidden', eligible);
+  lock.textContent = 'Redemption unlocks at ' + money(RULES.MIN_REDEEM) + '.';
+
+  /* survey list, newest first, tagged available / redeemed */
+  document.getElementById('surveyList').innerHTML = p.surveys.map(s => `
+    <div style="display:flex;align-items:center;gap:12px;padding:11px 8px;
+         border-bottom:1px solid var(--line-2)">
+      <div style="flex:1">
+        <div style="font-size:14px;font-weight:500">${s.name}</div>
+        <div style="font-size:12.5px;color:var(--muted-2)">${s.date}</div>
+      </div>
+      <div class="num" style="font-size:14px;font-weight:600">${money(RULES.SURVEY_VALUE)}</div>
+      <span class="badge ${s.status === 'available' ? 'badge-ok' : 'badge-wait'}">${s.status}</span>
+    </div>`).join('');
+
+  document.getElementById('tCash').textContent = money(p.totalCash);
+  document.getElementById('tChar').textContent = money(p.totalDonated);
+  document.getElementById('tBal').textContent  = money(p.balance);
+
+  /* the client's own rule, checked live rather than assumed */
+  const iv = Store.integrity(p);
+  const el = document.getElementById('invariant');
+  el.style.background = iv.ok ? 'var(--green-wash)' : 'var(--danger-wash)';
+  el.style.color      = iv.ok ? 'var(--green-dark)' : 'var(--danger)';
+  el.innerHTML = (iv.ok ? '✓ ' : '✗ ') +
+    money(p.totalCash) + ' + ' + money(p.totalDonated) + ' + ' + money(p.balance) +
+    ' = ' + money(iv.sum) + ' lifetime earned';
+
+  /* history, with the empty state the brief asked for */
+  const h = document.getElementById('history');
+  h.innerHTML = p.redemptions.length ? p.redemptions.map(r => `
+    <div style="display:flex;gap:12px;align-items:flex-start;padding:12px 0;
+         border-bottom:1px solid var(--line-2)">
+      <div style="width:34px;height:34px;border-radius:50%;flex:0 0 34px;
+           display:flex;align-items:center;justify-content:center;font-size:15px;
+           background:${r.type === 'cash' ? 'var(--green-tint)' : 'var(--brown-line)'};
+           color:${r.type === 'cash' ? 'var(--green)' : 'var(--brown)'}">
+        ${r.type === 'cash' ? '$' : '♥'}
+      </div>
+      <div style="flex:1">
+        <div style="font-size:14px;font-weight:600">
+          ${r.type === 'cash' ? r.target : 'Donation — ' + r.target}
+        </div>
+        <div style="font-size:12.5px;color:var(--muted-2)">${r.detail} · ${r.date}</div>
+      </div>
+      <div style="text-align:right">
+        <div class="num" style="font-weight:600">${money(r.amount)}</div>
+        <span class="badge ${r.status === 'fulfilled' ? 'badge-ok' : 'badge-warn'}"
+              style="margin-top:3px">${r.status}</span>
+      </div>
+    </div>`).join('')
+    : `<div class="center" style="padding:26px 10px;color:var(--muted-2);font-size:13.5px">
+         <div style="font-size:22px;margin-bottom:6px;opacity:.4">◎</div>
+         No redemptions yet. Once you reach ${money(RULES.MIN_REDEEM)},
+         your cash outs and donations will appear here.
+       </div>`;
+}
+
+function openModal(kind) {
+  const p = Store.me();
+  if (!Store.eligible(p)) return;
+
+  if (kind === 'cash') {
+    document.getElementById('cashAmt').textContent = money(p.balance);
+    document.getElementById('cashEmail').textContent = p.email;
+    document.getElementById('mCash').classList.remove('hidden');
+  } else {
+    picked = null;
+    document.getElementById('charAmt').textContent = money(p.balance);
+    document.getElementById('btnDonate').disabled = true;
+    document.getElementById('charityList').innerHTML = CHARITIES.map(([k, name, desc]) => `
+      <div class="choice" data-k="${k}" onclick="pick('${k}')">
+        <div class="dot"></div>
+        <div><div class="t">${name}</div><div class="d">${desc}</div></div>
+      </div>`).join('');
+    document.getElementById('mCharity').classList.remove('hidden');
+  }
+}
+
+function pick(k) {
+  picked = k;
+  document.querySelectorAll('#charityList .choice').forEach(el =>
+    el.classList.toggle('on', el.dataset.k === k));
+  document.getElementById('btnDonate').disabled = false;
+}
+
+function closeModals() {
+  ['mCash', 'mCharity', 'mDone'].forEach(id =>
+    document.getElementById(id).classList.add('hidden'));
+}
+
+function doRedeem(type) {
+  const target = type === 'cash'
+    ? 'Visa prepaid card'
+    : CHARITIES.find(c => c[0] === picked)[1];
+
+  const res = Store.redeem(type, target);
+  if (!res.ok) return alert(res.error);
+
+  closeModals();
+
+  /* confirmation copy differs for cash vs donation, as specified */
+  const icon = document.getElementById('doneIcon');
+  if (type === 'cash') {
+    icon.style.background = 'var(--green-tint)';
+    icon.style.color = 'var(--green)';
+    icon.textContent = '$';
+    document.getElementById('doneTitle').textContent = 'Your card is on the way';
+    document.getElementById('doneBody').innerHTML =
+      'We have recorded your request for a <strong>' + money(res.rec.amount) +
+      '</strong> Visa prepaid card. It will be emailed to <strong>' +
+      Store.me().email + '</strong> once it has been issued.';
+  } else {
+    icon.style.background = 'var(--brown-line)';
+    icon.style.color = 'var(--brown)';
+    icon.textContent = '♥';
+    document.getElementById('doneTitle').textContent = 'Thank you for donating';
+    document.getElementById('doneBody').innerHTML =
+      'Your <strong>' + money(res.rec.amount) + '</strong> donation to <strong>' +
+      target + '</strong> has been recorded. A receipt is on its way to your email.';
+  }
+
+  const toGo = Math.ceil(RULES.MIN_REDEEM / RULES.SURVEY_VALUE);
+  document.getElementById('doneFooter').textContent =
+    'Your balance is back to $0.00. ' + toGo + ' more surveys and you can redeem again.';
+
+  document.getElementById('mDone').classList.remove('hidden');
+  render();
+}
+
+render();
+</script>
+</body>
+</html>

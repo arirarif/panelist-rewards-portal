@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign in — Panelist Rewards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body style="background:var(--cream)">
+<script src="assets/store.js"></script>
+<script src="assets/nav.js"></script>
+<script>demoBar('index.html')</script>
+
+<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px 20px">
+  <div style="width:100%;max-width:420px">
+
+    <div class="center" style="margin-bottom:26px">
+      <div style="font-family:var(--serif);font-size:28px;color:var(--green)">Panelist Rewards</div>
+      <div style="font-size:13.5px;color:var(--muted-2);letter-spacing:.02em">
+        Sign in to see your surveys and balance
+      </div>
+    </div>
+
+    <div class="card">
+      <form onsubmit="return signIn(event)">
+        <div class="field">
+          <label for="email">Email address</label>
+          <input type="email" id="email" value="dana.whitfield@example.com" required>
+        </div>
+
+        <div class="field">
+          <label for="pw">Password</label>
+          <input type="password" id="pw" value="demo-password" required>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+          <label style="display:flex;align-items:center;gap:8px;font-weight:400;color:var(--ink);margin:0;cursor:pointer">
+            <input type="checkbox" id="keep" checked style="width:auto;margin:0">
+            Keep me signed in
+          </label>
+          <a href="forgot-password.html" style="font-size:13.5px">Forgot password?</a>
+        </div>
+
+        <button class="btn" style="width:100%;justify-content:center">Sign in</button>
+      </form>
+
+      <div id="err" class="hidden" style="margin-top:14px;font-size:13.5px;color:var(--danger);
+           background:var(--danger-wash);padding:10px 13px;border-radius:8px"></div>
+    </div>
+
+    <div class="note" style="margin-top:20px">
+      <strong>Prototype note</strong>
+      In the real build this screen runs on WordPress core authentication —
+      the same login, session and password reset WordPress already ships with.
+      No membership plugin is involved. Any password works here.
+    </div>
+
+    <div class="card-flat" style="margin-top:16px">
+      <div style="font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:8px">
+        SIGN IN AS ANOTHER PANELIST
+      </div>
+      <div id="others" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  /* Quick-switch buttons so the client can view the portal as different
+     panelists — one above the threshold, one below, one brand new. */
+  document.getElementById('others').innerHTML = Store.state.panelists.map(p =>
+    `<button class="btn btn-ghost btn-sm" onclick="as('${p.id}')">
+       ${p.first} — ${money(p.balance)}
+     </button>`).join('');
+
+  function as(id) {
+    Store.state.session = { panelistId: id, signedIn: true };
+    Store.save();
+    location.href = 'dashboard.html';
+  }
+
+  function signIn(e) {
+    e.preventDefault();
+    const email = document.getElementById('email').value;
+    const p = Store.byEmail(email);
+    if (!p) {
+      const err = document.getElementById('err');
+      err.textContent = 'No panelist found with that email address.';
+      err.classList.remove('hidden');
+      return false;
+    }
+    as(p.id);
+    return false;
+  }
+</script>
+</body>
+</html>

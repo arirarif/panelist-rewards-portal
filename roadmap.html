@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Roadmap — Panelist Rewards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<script src="assets/store.js"></script>
+<script src="assets/nav.js"></script>
+<script>demoBar('roadmap.html')</script>
+<div id="hdr"></div>
+
+<div class="wrap">
+  <h1>Build roadmap</h1>
+  <p class="lead">
+    What is already done, what I would prove first, and what the full build contains.
+  </p>
+
+  <!-- ===================== PHASE 0 ===================== -->
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <div>
+        <div class="eyebrow">Phase 0 · complete</div>
+        <h2 class="mb0">Working prototype of the whole system</h2>
+      </div>
+      <span class="badge badge-ok">Done — you are looking at it</span>
+    </div>
+    <p style="font-size:14.5px;color:var(--muted)">
+      Not slides. Every screen shares one state, so the rules actually run.
+    </p>
+    <ul class="check">
+      <li class="done"><span class="box"></span><span>Login, forgot password with 30-minute expiry, profile</span></li>
+      <li class="done"><span class="box"></span><span>Dashboard with live ledger, progress badge, survey list, history and empty state</span></li>
+      <li class="done"><span class="box"></span><span>Redemption flow — cash, charity, confirmation, with separate copy for each</span></li>
+      <li class="done"><span class="box"></span><span>Admin CSV import with running-total vs weekly-new, preview before commit, duplicate rejection, unmatched reporting</span></li>
+      <li class="done"><span class="box"></span><span>Admin panelist list and redemption queue with fulfilment toggle</span></li>
+      <li class="done"><span class="box"></span><span>All five email templates, populated from real state</span></li>
+      <li class="done"><span class="box"></span><span>Survey side — how a completion becomes a row in your weekly file</span></li>
+      <li class="done"><span class="box"></span><span>Architecture, ERD, data-flow and sequence diagrams</span></li>
+      <li class="done"><span class="box"></span><span>Ledger invariant enforced and checked live on every screen</span></li>
+    </ul>
+  </div>
+
+  <!-- ===================== PHASE 1 ===================== -->
+  <div class="card" style="border-color:var(--brown);border-width:2px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <div>
+        <div class="eyebrow" style="color:var(--brown)">Phase 1 · my offer</div>
+        <h2 class="mb0">Three days. The hard parts, running in real WordPress.</h2>
+      </div>
+      <span class="badge badge-brown">Before you commit to the full build</span>
+    </div>
+
+    <p style="font-size:14.5px;color:var(--muted)">
+      Screens are the easy part of this project. The risk is concentrated in three places,
+      so those are what I would build first — in a real WordPress install, with a real
+      database, that you can log into and try to break.
+    </p>
+
+    <div class="row">
+      <div class="card-flat">
+        <div style="font-weight:600;margin-bottom:6px">1. The import engine</div>
+        <div style="font-size:13.5px;color:var(--muted)">
+          Real upload, real SHA-256 fingerprint stored in the database, real delta
+          calculation against stored totals, real preview. Upload the same file twice
+          and watch it refuse. Edit one character and watch it still credit nothing.
+        </div>
+      </div>
+      <div class="card-flat">
+        <div style="font-weight:600;margin-bottom:6px">2. The ledger</div>
+        <div style="font-size:13.5px;color:var(--muted)">
+          Custom tables, exact decimal money, and your rule enforced on write —
+          cash + charity + balance = lifetime. Not displayed, enforced. A write that
+          would break it is rejected.
+        </div>
+      </div>
+    </div>
+    <div class="card-flat" style="margin-bottom:16px">
+      <div style="font-weight:600;margin-bottom:6px">3. The redemption transaction</div>
+      <div style="font-size:13.5px;color:var(--muted)">
+        Threshold checked server-side, not just in the browser. All four writes — record,
+        totals, balance reset, survey status — happen in one transaction, so a failure
+        halfway through cannot leave the books wrong.
+      </div>
+    </div>
+
+    <div class="note note-brown">
+      <strong>What you get at the end of day three</strong>
+      A login to a real WordPress site where you can upload a CSV, watch balances move,
+      redeem as a panelist, and see the request land in the admin queue. If it does not
+      convince you, you have lost nothing and you know exactly who not to hire.
+    </div>
+
+    <div class="table-scroll" style="margin-top:18px">
+      <table>
+        <thead><tr><th>Day</th><th>Built</th><th>You can check</th></tr></thead>
+        <tbody>
+          <tr>
+            <td style="font-weight:600">Day 1</td>
+            <td>Plugin skeleton, custom tables, ledger service with the invariant</td>
+            <td>Balances exist in a real database and cannot be made inconsistent</td>
+          </tr>
+          <tr>
+            <td style="font-weight:600">Day 2</td>
+            <td>CSV import: upload, hash, both counting modes, preview, commit</td>
+            <td>Duplicate rejection and delta logic, on your own sample file</td>
+          </tr>
+          <tr>
+            <td style="font-weight:600">Day 3</td>
+            <td>Redemption transaction, admin queue, the two emails</td>
+            <td>End to end: import → redeem → queue → email</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ===================== PHASE 2 ===================== -->
+  <div class="card">
+    <div class="eyebrow">Phase 2 · the full build</div>
+    <h2 class="mt0">Everything else, 55–65 hours</h2>
+    <p style="font-size:14.5px;color:var(--muted)">
+      Phase 1 hours count toward this, not on top of it.
+    </p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Piece</th><th class="num">Hours</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>Plugin foundation, tables, ledger service</td><td class="num">8–10</td><td>Phase 1 day 1</td></tr>
+          <tr><td>Front-end screens on WP core auth</td><td class="num">18–20</td><td>Your prototype styled and wired</td></tr>
+          <tr><td>Redemption flow and emails</td><td class="num">10–12</td><td>Phase 1 day 3</td></tr>
+          <tr><td>CSV import with both safety layers</td><td class="num">10–12</td><td>Phase 1 day 2</td></tr>
+          <tr><td>Admin views</td><td class="num">6–8</td><td>Plain WP admin</td></tr>
+          <tr><td>Testing, responsive QA, handover docs</td><td class="num">6–8</td><td>Including a short screen recording for the owner</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="stats" style="margin-top:18px">
+      <div class="stat"><div class="k">Total</div><div class="v">55–65h</div></div>
+      <div class="stat"><div class="k">At under 30 hrs/week</div><div class="v">~3 weeks</div></div>
+      <div class="stat"><div class="k">Plugin licences</div><div class="v green">$0</div></div>
+      <div class="stat"><div class="k">Ongoing cost</div><div class="v green">None</div></div>
+    </div>
+  </div>
+
+  <!-- ===================== CUT LIST ===================== -->
+  <div class="card">
+    <h2 class="mt0">Deliberately not in phase one</h2>
+    <p style="font-size:14.5px;color:var(--muted)">
+      You asked what I would cut to keep the first build lean. These, and here is why.
+    </p>
+    <ul class="check">
+      <li><span class="box"></span><span>
+        <strong>Multiple gift card types.</strong> Your prototype has one Visa option and
+        the owner fulfils by hand. I build the field so more can be added later, and ship
+        with one.</span></li>
+      <li><span class="box"></span><span>
+        <strong>CSV field-mapping screen.</strong> Fix the column format to the owner's
+        real file instead. A mapping UI is a plugin feature you do not need when the format
+        is stable — and it is one more thing for a non-technical person to get wrong.</span></li>
+      <li><span class="box"></span><span>
+        <strong>Fulfilment states beyond pending and fulfilled.</strong> Two states, one
+        toggle. Statuses, filters and exports can come later if she ever asks.</span></li>
+      <li><span class="box"></span><span>
+        <strong>Partial redemption.</strong> Your rules are all-or-nothing, and keeping it
+        that way removes a whole class of edge cases from the ledger.</span></li>
+      <li><span class="box"></span><span>
+        <strong>Direct survey-platform integration.</strong> The weekly CSV works with any
+        tool and keeps a human checkpoint while the numbers are still being trusted.
+        Automate it after the manual version has run cleanly for a few weeks.</span></li>
+    </ul>
+  </div>
+
+  <!-- ===================== OPEN QUESTIONS ===================== -->
+  <div class="card">
+    <h2 class="mt0">What I need from you</h2>
+    <ul class="check">
+      <li><span class="box"></span><span>
+        <strong>The sample CSV in the owner's real weekly format.</strong> This is the one
+        that matters most — it settles the running-total question immediately and is the
+        detail most likely to change the import logic.</span></li>
+      <li><span class="box"></span><span>
+        <strong>Roughly how many panelists exist today,</strong> and are they in a
+        spreadsheet or already WordPress users?</span></li>
+      <li><span class="box"></span><span>
+        <strong>Does the owner need an export</strong> for fulfilling cards, or is the
+        admin queue on screen enough?</span></li>
+      <li><span class="box"></span><span>
+        <strong>Any launch date driving this,</strong> so I can plan around it.</span></li>
+    </ul>
+    <div class="note" style="margin-bottom:0">
+      <strong>None of these block a start</strong>
+      Every one has a sensible default already built into the prototype. Answering them
+      just removes guesswork.
+    </div>
+  </div>
+</div>
+
+<script>document.getElementById('hdr').innerHTML = adminHeader('Panelist Rewards — Roadmap');</script>
+</body>
+</html>

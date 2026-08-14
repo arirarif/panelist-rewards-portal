@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Weekly CSV import — Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<script src="assets/store.js"></script>
+<script src="assets/nav.js"></script>
+<script>demoBar('admin-import.html')</script>
+<div id="hdr"></div>
+
+<div class="wrap">
+  <h1>Weekly survey import</h1>
+  <p class="lead">
+    Upload the weekly CSV. Nothing is written until you have seen exactly what will change
+    and pressed confirm.
+  </p>
+
+  <!-- ---------------------------------------------- 1. how the file counts -->
+  <div class="card">
+    <h3 class="mt0">1. How does your file count surveys?</h3>
+    <p style="font-size:14px;color:var(--muted)">
+      This is the single most important setting, and the answer to your first question.
+      Pick once — it is remembered.
+    </p>
+
+    <div class="choice" id="modeRunning" onclick="setMode('running')">
+      <div class="dot"></div>
+      <div>
+        <div class="t">Running total <span class="badge badge-ok" style="margin-left:6px">Default</span></div>
+        <div class="d">
+          The number is everything the panelist has ever done. We add only the
+          difference from last week, so re-importing can never double-count.
+        </div>
+      </div>
+    </div>
+
+    <div class="choice" id="modeWeekly" onclick="setMode('weekly')">
+      <div class="dot"></div>
+      <div>
+        <div class="t">New this week</div>
+        <div class="d">
+          The number is only what was completed since the last file. We add it directly.
+        </div>
+      </div>
+    </div>
+
+    <label style="display:flex;align-items:flex-start;gap:10px;font-weight:400;color:var(--ink);
+           margin:16px 0 0;cursor:pointer">
+      <input type="checkbox" id="createMissing" onchange="toggleCreate()" style="width:auto;margin-top:3px">
+      <span style="font-size:14px">
+        <strong>Create panelists for emails I do not recognise.</strong>
+        <span style="display:block;color:var(--muted);font-size:13.5px">
+          Off by default. With this off, unknown emails are skipped and listed for you —
+          so a typo can never create a fake panelist with a real balance.
+        </span>
+      </span>
+    </label>
+  </div>
+
+  <!-- ---------------------------------------------- 2. choose a file -->
+  <div class="card">
+    <h3 class="mt0">2. Upload the file</h3>
+
+    <div style="border:2px dashed var(--line);border-radius:12px;padding:26px;text-align:center;
+         background:var(--cream-2)">
+      <div style="font-size:24px;opacity:.35;margin-bottom:6px">⬆</div>
+      <div style="font-weight:600;font-size:14.5px">Drop the weekly CSV here</div>
+      <div class="hint">or use one of the sample files below to try it now</div>
+    </div>
+
+    <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn btn-ghost btn-sm" onclick="pickFile('week1')">Sample: week 1</button>
+      <button class="btn btn-ghost btn-sm" onclick="pickFile('week2')">Sample: week 2</button>
+      <button class="btn btn-ghost btn-sm" onclick="pickFile('unknown')">Sample: file with an unknown email</button>
+      <button class="btn btn-ghost btn-sm hidden" id="genBtn" onclick="pickFile('generated')">
+        From the survey platform ↗
+      </button>
+    </div>
+    <div class="hint" style="margin-top:10px">
+      Where does this file come from? See the
+      <a href="survey-demo.html">survey side of the loop</a>.
+    </div>
+
+    <div id="filePreview" class="hidden" style="margin-top:18px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <div>
+          <div style="font-weight:600;font-size:14px" id="fName"></div>
+          <div class="hint" id="fNote"></div>
+        </div>
+        <div class="mono" style="color:var(--muted-2)" id="fHash"></div>
+      </div>
+      <pre class="mono" id="fBody" style="background:var(--ink);color:#D6E0E3;padding:14px;
+           border-radius:10px;overflow-x:auto;font-size:12.5px;margin-top:10px"></pre>
+      <button class="btn" onclick="doPreview()">Check this file</button>
+    </div>
+  </div>
+
+  <!-- ---------------------------------------------- 3. what will change -->
+  <div id="previewCard" class="card hidden">
+    <h3 class="mt0">3. What this import will change</h3>
+    <div id="previewBody"></div>
+  </div>
+
+  <!-- ---------------------------------------------- history -->
+  <div class="card">
+    <h3 class="mt0">Import history</h3>
+    <div id="history"></div>
+  </div>
+</div>
+
+<script>
+let current = null, preview = null;
+
+function boot() {
+  document.getElementById('hdr').innerHTML = adminHeader('Panelist Rewards — Weekly Import');
+  document.getElementById('createMissing').checked = Store.state.createMissing;
+
+  /* A file generated on the survey-demo page shows up here as a fourth sample,
+     closing the loop: take a survey → export → import → balance moves. */
+  try {
+    const gen = JSON.parse(localStorage.getItem('panelist-rewards-generated-csv'));
+    if (gen && gen.text) {
+      SAMPLE_FILES.generated = gen;
+      document.getElementById('genBtn').classList.remove('hidden');
+    }
+  } catch (e) {}
+
+  paintMode();
+  paintHistory();
+}
+
+function setMode(m) { Store.state.importMode = m; Store.save(); paintMode(); if (current) doPreview(); }
+function toggleCreate() {
+  Store.state.createMissing = document.getElementById('createMissing').checked;
+  Store.save(); if (current) doPreview();
+}
+
+function paintMode() {
+  document.getElementById('modeRunning').classList.toggle('on', Store.state.importMode === 'running');
+  document.getElementById('modeWeekly').classList.toggle('on', Store.state.importMode === 'weekly');
+}
+
+function pickFile(key) {
+  current = SAMPLE_FILES[key];
+  document.getElementById('fName').textContent = current.name;
+  document.getElementById('fNote').textContent = current.note;
+  document.getElementById('fBody').textContent = current.text;
+  document.getElementById('fHash').textContent = hashOf(current.text);
+  document.getElementById('filePreview').classList.remove('hidden');
+  document.getElementById('previewCard').classList.add('hidden');
+}
+
+function doPreview() {
+  preview = Store.previewImport(current.text, current.name);
+  const el = document.getElementById('previewBody');
+  const mode = preview.mode === 'running' ? 'running total' : 'new this week';
+
+  /* Layer 1 — this exact file has been seen before. */
+  if (preview.dupe) {
+    el.innerHTML = `
+      <div class="note note-warn">
+        <strong>This file has already been imported</strong>
+        It was accepted on ${preview.dupeOf.date} and credited
+        ${preview.dupeOf.surveysAdded} surveys. The file fingerprint
+        <span class="mono">${preview.hash}</span> matches exactly, so it has been rejected.
+        Nothing was changed.
+      </div>
+      <div class="note">
+        <strong>Layer two would catch it anyway</strong>
+        Even if you edited one character and the fingerprint changed, the totals below
+        would still come out as zero — because we add the difference from what is
+        already stored, not the raw number.
+      </div>`;
+    document.getElementById('previewCard').classList.remove('hidden');
+    return;
+  }
+
+  const rows = preview.matched.map(m => `
+    <tr>
+      <td>
+        <div style="font-weight:600">${m.panelist.first} ${m.panelist.last}</div>
+        <div style="font-size:12.5px;color:var(--muted-2)">${m.panelist.email}</div>
+      </td>
+      <td class="num mono">${m.stored}</td>
+      <td class="num mono">${m.csvTotal}</td>
+      <td class="num" style="font-weight:700;color:${m.delta > 0 ? 'var(--green)' : 'var(--muted-2)'}">
+        ${m.delta > 0 ? '+' + m.delta : '0'}
+      </td>
+      <td class="num" style="font-weight:600">${m.credit > 0 ? money(m.credit) : '—'}</td>
+      <td class="num">${money(m.panelist.balance)} → <strong>${money(m.panelist.balance + m.credit)}</strong></td>
+    </tr>`).join('');
+
+  const skipped = preview.unmatched.length ? `
+    <div class="note ${Store.state.createMissing ? '' : 'note-warn'}" style="margin-top:18px">
+      <strong>${preview.unmatched.length} email${preview.unmatched.length > 1 ? 's' : ''} not in the system</strong>
+      ${preview.unmatched.map(u => `
+        <div style="margin-top:6px;font-size:13.5px">
+          <span class="mono">${u.email}</span> — ${u.csvTotal} surveys ·
+          <strong>${Store.state.createMissing ? 'will be created as a new panelist' : 'skipped and reported'}</strong>
+        </div>`).join('')}
+      <div style="margin-top:9px;font-size:13px;color:var(--muted)">
+        ${Store.state.createMissing
+          ? 'Turn the checkbox off above if you would rather review these by hand first.'
+          : 'Nothing is created automatically. Tick the box above only when you are genuinely onboarding new people.'}
+      </div>
+    </div>` : '';
+
+  el.innerHTML = `
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">
+      <span class="badge badge-ok">Reading as: ${mode}</span>
+      <span class="badge badge-wait">Fingerprint ${preview.hash}</span>
+      <span class="badge badge-wait">${preview.matched.length} matched</span>
+      ${preview.unmatched.length ? `<span class="badge badge-warn">${preview.unmatched.length} unmatched</span>` : ''}
+    </div>
+
+    <div class="table-scroll">
+      <table>
+        <thead><tr>
+          <th>Panelist</th><th class="num">Stored</th><th class="num">In file</th>
+          <th class="num">New</th><th class="num">Credit</th><th class="num">Balance</th>
+        </tr></thead>
+        <tbody>${rows || '<tr><td colspan="6" class="center" style="color:var(--muted-2)">No matching panelists in this file.</td></tr>'}</tbody>
+      </table>
+    </div>
+
+    ${skipped}
+
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:14px;
+         flex-wrap:wrap;margin-top:20px;padding-top:18px;border-top:1px solid var(--line-2)">
+      <div>
+        <div style="font-size:13px;color:var(--muted-2);font-weight:600">TOTAL TO CREDIT</div>
+        <div style="font-family:var(--serif);font-size:1.7rem">
+          ${money(preview.totalCredit)}
+          <span style="font-size:14px;color:var(--muted);font-family:var(--sans)">
+            across ${preview.totalNewSurveys} new surveys
+          </span>
+        </div>
+      </div>
+      <button class="btn" onclick="commit()" ${preview.totalNewSurveys === 0 && !Store.state.createMissing ? 'disabled' : ''}>
+        Confirm and import
+      </button>
+    </div>
+
+    ${preview.totalNewSurveys === 0 ? `
+      <div class="note" style="margin-top:14px">
+        <strong>Nothing to add</strong>
+        Every panelist in this file already has these totals stored, so the difference is zero.
+        This is what makes a repeated upload safe even when the file is not byte-identical.
+      </div>` : ''}`;
+
+  document.getElementById('previewCard').classList.remove('hidden');
+}
+
+function commit() {
+  const res = Store.commitImport(preview, current.text);
+  if (!res.ok) return alert(res.error);
+
+  /* If this was the file generated from the survey platform, those completions
+     have now been credited — clear the pending log so the loop closes cleanly. */
+  if (current === SAMPLE_FILES.generated) {
+    Store.state.providerLog = [];
+    Store.save();
+    localStorage.removeItem('panelist-rewards-generated-csv');
+  }
+
+  document.getElementById('previewBody').innerHTML = `
+    <div class="note">
+      <strong>Import complete</strong>
+      ${preview.totalNewSurveys} surveys credited, ${money(preview.totalCredit)} added across
+      ${preview.matched.length} panelists.
+      ${res.created ? res.created + ' new panelist(s) created and sent a set-password email.' : ''}
+      ${res.skipped ? res.skipped + ' unknown email(s) skipped.' : ''}
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <a class="btn btn-ghost btn-sm" href="admin-panelists.html">See updated balances →</a>
+      <a class="btn btn-ghost btn-sm" href="dashboard.html">See it on a panelist dashboard →</a>
+      <button class="btn btn-ghost btn-sm" onclick="doPreview()">Try importing this same file again</button>
+    </div>`;
+  paintHistory();
+}
+
+function paintHistory() {
+  const h = Store.state.imports;
+  document.getElementById('history').innerHTML = h.length ? `
+    <div class="table-scroll"><table>
+      <thead><tr>
+        <th>File</th><th>Date</th><th>Read as</th><th class="num">Rows</th>
+        <th class="num">Surveys added</th><th class="num">Credited</th><th>Fingerprint</th>
+      </tr></thead>
+      <tbody>${h.map(i => `
+        <tr>
+          <td style="font-weight:600">${i.filename}</td>
+          <td>${i.date}</td>
+          <td>${i.mode === 'running' ? 'running total' : 'new this week'}</td>
+          <td class="num">${i.rows}</td>
+          <td class="num">${i.surveysAdded}</td>
+          <td class="num">${money(i.credited)}</td>
+          <td class="mono" style="color:var(--muted-2)">${i.hash}</td>
+        </tr>`).join('')}</tbody>
+    </table></div>` : `
+    <div class="center" style="padding:22px;color:var(--muted-2);font-size:13.5px">
+      No imports yet. Every accepted file is recorded here with its fingerprint,
+      which is what makes duplicate detection possible.
+    </div>`;
+}
+
+boot();
+</script>
+</body>
+</html>
